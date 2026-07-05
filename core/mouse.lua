@@ -139,6 +139,11 @@ function mouse.press(btn, object)
 	end
 end
 
+function mouse.down(btn)
+	btn = BUTTON_ID[btn]
+	return mouse_state[btn]
+end
+
 function mouse.focus_region()
 	return focus.region
 end

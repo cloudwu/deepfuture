@@ -51,4 +51,6 @@ cardlist :
 editbox :
 	cursor_speed : 20
 	cursor_color : 0x0000ff
+	line_height : 22
+	selection_color : 0x664f7dff
 	preedit_color : 0x000000

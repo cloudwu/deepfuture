@@ -119,18 +119,70 @@ local function edit(text, x, y, w, h, list, editbox, item)
 		ime_y = y + list.y,
 	}
 	local list_n = #list + 1
-	local text_label = {
-		x = x,
-		y = y,
-	}
+	local last_n = list_n
+	local text_label = {}
+	local selection = {}
 	local cursor = {}
-	list[list_n] = text_label
 	local result
 	local focus_state = {}
+	local selecting
+	local last_down
+	local function point_in_editbox()
+		local mx = mouse.x - list.x
+		local my = mouse.y - list.y
+		return mx >= x and mx < x + w and my >= y and my < y + h
+	end
+	local function update_selection()
+		return keyboard.position(desc, mouse.x, mouse.y)
+	end
+	local function update_overlay()
+		local n = list_n
+		if desc.selection_quad then
+			selection.x = x + desc.selection_x
+			selection.y = y + desc.selection_y
+			selection.obj = desc.selection_quad
+			list[n] = selection
+			n = n + 1
+		end
+		text_label.x = x
+		text_label.y = y
+		text_label.obj = desc.label
+		list[n] = text_label
+		n = n + 1
+		if desc.cursor_quad then
+			cursor.x = x + desc.cursor_x
+			cursor.y = y + desc.cursor_y
+			cursor.obj = desc.cursor_quad
+			list[n] = cursor
+			n = n + 1
+		end
+		for i = n, last_n do
+			list[i] = nil
+		end
+		last_n = n
+	end
+	keyboard.editbox(desc)
+	update_overlay()
 	while true do
 		mouse.get(focus_state)
+		local skip_click
+		local down = mouse.down "left"
+		if down and not last_down then
+			if point_in_editbox() then
+				desc.editor:begin_selection(update_selection())
+				selecting = true
+				skip_click = true
+			end
+		elseif down and selecting then
+			desc.editor:update_selection(update_selection())
+		elseif not down and last_down and selecting then
+			desc.editor:finish_selection()
+			selecting = nil
+			skip_click = true
+		end
+		last_down = down
 		local c = mouse.click(focus_state, "left")
-		if c and c ~= item then
+		if c and c ~= item and not skip_click then
 			result = true
 			break
 		end
@@ -142,19 +194,13 @@ local function edit(text, x, y, w, h, list, editbox, item)
 		if result ~= nil then
 			break
 		end
-		text_label.obj = desc.label
-		if desc.cursor_quad then
-			cursor.x = x + desc.cursor_x
-			cursor.y = y + desc.cursor_y
-			cursor.obj = desc.cursor_quad
-			list[list_n + 1] = cursor
-		else
-			list[list_n + 1] = nil
-		end
+		update_overlay()
 		flow.sleep(0)
 	end
-	list[list_n] = nil
-	list[list_n+1] = nil
+	for i = list_n, last_n do
+		list[i] = nil
+	end
+	keyboard.editbox(nil)
 	if result then
 		-- enter
 		return desc.text
